@@ -1,5 +1,5 @@
-import { useCallback, useRef } from 'react'
-import type { PlacedDot } from '../types'
+import { useCallback, useRef, useState } from 'react'
+import type { PlacedDot, SoundColor } from '../types'
 import { playSound, playMetronomeClick } from './engine'
 import { useGameStore, findChains, buildChainPath } from '../store/gameStore'
 
@@ -8,6 +8,24 @@ export function usePlayback() {
   const startTimeRef = useRef<number>(0)
   const scheduledRef = useRef<Set<string>>(new Set())
 
+  // Muted colors for isolation. A Set ref is checked each tick so toggling
+  // takes effect immediately without restarting playback.
+  const [mutedColors, setMutedColors] = useState<SoundColor[]>([])
+  const mutedColorsRef = useRef<Set<SoundColor>>(new Set())
+
+  const toggleColorMute = useCallback((color: SoundColor) => {
+    setMutedColors((prev) => {
+      const next = prev.includes(color) ? prev.filter((c) => c !== color) : [...prev, color]
+      mutedColorsRef.current = new Set(next)
+      return next
+    })
+  }, [])
+
+  const clearMutes = useCallback(() => {
+    setMutedColors([])
+    mutedColorsRef.current = new Set()
+  }, [])
+
   const playPattern = useCallback(
     (dots: PlacedDot[], bpm: number, gridCols: number, onComplete: () => void) => {
       const { loopedColors, setPlaybackTime } = useGameStore.getState()
@@ -15,7 +33,6 @@ export function usePlayback() {
       const beatDuration = 60_000 / bpm
       const totalDuration = gridCols * beatDuration
 
-      // Bail out early if there's nothing to play
       const hasPlayableDots = chains.some((c) => c.dots.length >= 2)
       if (!hasPlayableDots) {
         onComplete()
@@ -36,7 +53,7 @@ export function usePlayback() {
 
         setPlaybackTime(elapsed)
 
-        // Metronome: fire a click on every beat boundary, accent on beat 0 of each bar
+        // Metronome click
         if (useGameStore.getState().metronomeEnabled) {
           const beatNumber = Math.floor(elapsed / beatDuration)
           const metroKey = `metro:${beatNumber}`
@@ -48,13 +65,17 @@ export function usePlayback() {
 
         for (let chainIdx = 0; chainIdx < chains.length; chainIdx++) {
           const chain = chains[chainIdx]
+
+          // Skip the entire chain if this color is isolated-out
+          if (mutedColorsRef.current.has(chain.color)) {
+            continue
+          }
+
           const path = buildChainPath(chain, beatDuration)
           if (!path) {
             continue
           }
 
-          // Fire a sound for every waypoint that has been crossed since playback started.
-          // Each waypoint fires once per period occurrence, keyed by (chain, waypoint, lap).
           for (const wp of path.waypointTimes) {
             if (elapsed < wp.time) {
               continue
@@ -75,7 +96,7 @@ export function usePlayback() {
 
       animRef.current = requestAnimationFrame(tick)
     },
-    []
+    [],
   )
 
   const stop = useCallback(() => {
@@ -83,5 +104,5 @@ export function usePlayback() {
     useGameStore.getState().setPlaybackTime(-1)
   }, [])
 
-  return { playPattern, stop }
+  return { playPattern, stop, mutedColors, toggleColorMute, clearMutes }
 }

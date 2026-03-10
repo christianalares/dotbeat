@@ -95,6 +95,7 @@ export function DesignerGrid({
         ref={svgRef}
         viewBox={`0 0 ${svgWidth} ${svgHeight}`}
         className={`w-full h-auto ${isDragging ? 'cursor-grabbing' : ''}`}
+        style={{ touchAction: 'none' }}
         {...svgHandlers}
       >
         {/* Grid lines — horizontal */}
@@ -181,7 +182,6 @@ export function DesignerGrid({
             return (
               <g
                 key={`dot-${row}-${col}`}
-                onClick={placed ? undefined : () => onToggleDot(row, col)}
                 className={placed ? (isDragging ? 'cursor-grabbing' : 'cursor-grab group') : 'cursor-pointer group'}
               >
                 {/* Hit area */}

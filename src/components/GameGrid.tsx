@@ -85,6 +85,7 @@ export function GameGrid() {
           ref={svgRef}
           viewBox={`0 0 ${svgWidth} ${svgHeight}`}
           className={`w-full h-auto ${isDragging ? 'cursor-grabbing' : ''}`}
+          style={{ touchAction: 'none' }}
           {...svgHandlers}
         >
           {/* Grid lines - horizontal */}
@@ -171,7 +172,6 @@ export function GameGrid() {
               return (
                 <g
                   key={`dot-${row}-${col}`}
-                  onClick={placed ? undefined : () => handleTap(row, col)}
                   className={placed ? (isDragging ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-pointer'}
                 >
                   {/* Hit area */}

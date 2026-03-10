@@ -42,6 +42,8 @@ export function useDotDrag({
 }: UseDotDragOptions) {
   const svgRef = useRef<SVGSVGElement>(null)
   const [dragState, setDragState] = useState<DragState | null>(null)
+  // Tracks the cell pressed on pointer-down for empty-cell taps (no drag state is set for those)
+  const emptyTapCellRef = useRef<{ row: number; col: number } | null>(null)
 
   const clientToCell = useCallback(
     (clientX: number, clientY: number): { row: number; col: number } | null => {
@@ -61,13 +63,19 @@ export function useDotDrag({
 
   const handleSvgPointerDown = useCallback(
     (e: React.PointerEvent<SVGSVGElement>) => {
+      // Always prevent default so mobile browsers don't start a pan/scroll gesture
+      e.preventDefault()
       const cell = clientToCell(e.clientX, e.clientY)
       if (!cell) return
       const dot = placedDots.find((d) => d.row === cell.row && d.col === cell.col)
-      if (!dot) return // empty cell — let the <g> onClick fire normally
+      if (!dot) {
+        // Empty cell — store for tap detection in pointerUp (click is suppressed by preventDefault)
+        emptyTapCellRef.current = cell
+        return
+      }
 
+      emptyTapCellRef.current = null
       e.currentTarget.setPointerCapture(e.pointerId)
-      e.preventDefault()
 
       setDragState({
         dot,
@@ -102,24 +110,40 @@ export function useDotDrag({
     [clientToCell],
   )
 
-  const handleSvgPointerUp = useCallback(() => {
-    if (!dragState) return
-
-    if (dragState.isDragging) {
-      const { startRow, startCol, currentRow, currentCol } = dragState
-      const isSameCell = currentRow === startRow && currentCol === startCol
-      const targetOccupied = placedDots.some(
-        (d) => d.row === currentRow && d.col === currentCol,
-      )
-      if (!isSameCell && !targetOccupied) {
-        onMove(startRow, startCol, currentRow, currentCol)
+  const handleSvgPointerUp = useCallback(
+    (e: React.PointerEvent<SVGSVGElement>) => {
+      // Empty-cell tap: no drag state was set, fire onTap at the pressed cell
+      if (!dragState) {
+        if (emptyTapCellRef.current) {
+          const cell = emptyTapCellRef.current
+          emptyTapCellRef.current = null
+          // Only fire if the pointer lifted near where it went down (not a scroll)
+          const upCell = clientToCell(e.clientX, e.clientY)
+          if (upCell && upCell.row === cell.row && upCell.col === cell.col) {
+            onTap(cell.row, cell.col)
+          }
+        }
+        return
       }
-    } else {
-      onTap(dragState.startRow, dragState.startCol)
-    }
 
-    setDragState(null)
-  }, [dragState, placedDots, onMove, onTap])
+      if (dragState.isDragging) {
+        const { startRow, startCol, currentRow, currentCol } = dragState
+        const isSameCell = currentRow === startRow && currentCol === startCol
+        const targetOccupied = placedDots.some(
+          (d) => d.row === currentRow && d.col === currentCol,
+        )
+        if (!isSameCell && !targetOccupied) {
+          onMove(startRow, startCol, currentRow, currentCol)
+        }
+      } else {
+        onTap(dragState.startRow, dragState.startCol)
+      }
+
+      emptyTapCellRef.current = null
+      setDragState(null)
+    },
+    [dragState, placedDots, onMove, onTap, clientToCell],
+  )
 
   const handleSvgPointerCancel = useCallback(() => {
     setDragState(null)
