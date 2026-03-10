@@ -61,4 +61,53 @@ export function setSoundSrc(color: SoundColor, src: string, volume?: number): vo
   })
 }
 
+/** All available sound files keyed by their short identifier. */
+export const SOUND_FILES: Record<string, string> = {
+  bass_c: bassCUrl,
+  bass_e: bassEUrl,
+  bass_g: bassGUrl,
+  hh_1: hhUrl,
+  kick_1: kickUrl,
+  snare_1: snare1Url,
+  snare_2: snare2Url,
+  synth_c: synthCUrl,
+  synth_e: synthEUrl,
+  synth_g: synthGUrl,
+}
+
+/** Human-readable labels for the sound file identifiers. */
+export const SOUND_FILE_LABELS: Record<string, string> = {
+  bass_c: 'Bass C',
+  bass_e: 'Bass E',
+  bass_g: 'Bass G',
+  hh_1: 'Hi-Hat',
+  kick_1: 'Kick',
+  snare_1: 'Snare 1',
+  snare_2: 'Snare 2',
+  synth_c: 'Synth C',
+  synth_e: 'Synth E',
+  synth_g: 'Synth G',
+}
+
+/** Default color → sound assignment (used when a level has no soundMap). */
+export const DEFAULT_SOUND_MAP: Record<SoundColor, string> = {
+  cyan: 'synth_c',
+  pink: 'snare_1',
+  green: 'bass_c',
+  yellow: 'kick_1',
+}
+
+/**
+ * Apply a color → sound-name mapping at runtime.
+ * Missing entries fall back to the current assignment (no change).
+ */
+export function applySoundMap(soundMap: Partial<Record<SoundColor, string>>): void {
+  for (const [color, soundName] of Object.entries(soundMap) as [SoundColor, string][]) {
+    const url = SOUND_FILES[soundName]
+    if (url) {
+      setSoundSrc(color, url)
+    }
+  }
+}
+
 export { bassCUrl, bassEUrl, bassGUrl, hhUrl, kickUrl, snare1Url, snare2Url, synthCUrl, synthEUrl, synthGUrl }

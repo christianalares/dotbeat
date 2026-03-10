@@ -1,6 +1,11 @@
 import { create } from 'zustand'
 import type { SoundColor, PlacedDot, DotPair } from '../types'
 import { levels } from '../levels'
+import { applySoundMap, DEFAULT_SOUND_MAP } from '../audio/engine'
+
+function applyLevelSounds(levelIndex: number) {
+  applySoundMap({ ...DEFAULT_SOUND_MAP, ...levels[levelIndex].soundMap })
+}
 
 interface GameState {
   currentLevel: number
@@ -50,11 +55,14 @@ function findPairs(dots: PlacedDot[]): DotPair[] {
   return pairs
 }
 
+// Apply sounds for the initial level immediately at module load time
+applyLevelSounds(0)
+
 export const useGameStore = create<GameState>((set, get) => ({
   currentLevel: 0,
   selectedColor: levels[0].availableColors[0],
   placedDots: levels[0].startingDots ?? [],
-  loopedColors: [],
+  loopedColors: levels[0].loopedColors ?? [],
   attempts: 0,
   isPlayingReference: false,
   isPlayingUser: false,
@@ -70,26 +78,33 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (existingIdx >= 0) {
       const dot = placedDots[existingIdx]
 
-      if (dot.color === selectedColor) {
-        // Clicking on the FIRST dot of a 3+ dot same-color chain toggles the loop
-        // instead of removing the dot.
-        const firstOfColorIdx = placedDots.findIndex(d => d.color === dot.color)
-        const colorCount = placedDots.filter(d => d.color === dot.color).length
+      // Clicking the FIRST dot of a 3+ same-color chain always toggles the loop,
+      // regardless of which color is currently selected.
+      const firstOfColorIdx = placedDots.findIndex(d => d.color === dot.color)
+      const colorCount = placedDots.filter(d => d.color === dot.color).length
 
-        if (existingIdx === firstOfColorIdx && colorCount >= 3) {
-          const isLooped = loopedColors.includes(dot.color)
-          set({
-            loopedColors: isLooped ? loopedColors.filter(c => c !== dot.color) : [...loopedColors, dot.color],
-          })
+      if (existingIdx === firstOfColorIdx && colorCount >= 3) {
+        const isLooped = loopedColors.includes(dot.color)
+        set({
+          loopedColors: isLooped ? loopedColors.filter(c => c !== dot.color) : [...loopedColors, dot.color],
+        })
+        return
+      }
+
+      if (dot.color === selectedColor) {
+        // Cycle: active → muted → removed
+        if (!dot.muted) {
+          const updated = [...placedDots]
+          updated[existingIdx] = { ...dot, muted: true }
+          set({ placedDots: updated })
           return
         }
 
-        // Regular same-color click: remove the dot
+        // Remove the muted dot
         const newDots = placedDots.filter((_, i) => i !== existingIdx)
         const remainingCount = newDots.filter(d => d.color === dot.color).length
         set({
           placedDots: newDots,
-          // Drop the loop flag if the chain is now too short
           loopedColors: remainingCount < 3 ? loopedColors.filter(c => c !== dot.color) : loopedColors,
         })
       } else {
@@ -114,36 +129,56 @@ export const useGameStore = create<GameState>((set, get) => ({
   setPlaybackTime: time => set({ playbackTime: time }),
 
   checkAnswer: () => {
-    const { placedDots, currentLevel } = get()
+    const { placedDots, currentLevel, loopedColors } = get()
     const level = levels[currentLevel]
-    const refPairs = findPairs(level.reference)
-    const userPairs = findPairs(placedDots)
+    const TOL_MS = 20
 
-    // Compare pairs: same color, same distance between dots
-    if (refPairs.length !== userPairs.length) return false
+    const refChains = findChains(level.reference, level.loopedColors ?? [])
+    const userChains = findChains(placedDots, loopedColors)
 
-    const euclidSq = (p: DotPair) =>
-      (p.dot2.col - p.dot1.col) ** 2 + (p.dot2.row - p.dot1.row) ** 2
+    for (const color of level.availableColors) {
+      const refChain = refChains.find((c) => c.color === color)
+      const userChain = userChains.find((c) => c.color === color)
 
-    const refDistances = refPairs.map(p => `${p.color}:${euclidSq(p)}`).sort()
-    const userDistances = userPairs.map(p => `${p.color}:${euclidSq(p)}`).sort()
+      const refRhythm = refChain ? getColorRhythm(refChain, level.bpm) : null
+      const userRhythm = userChain ? getColorRhythm(userChain, level.bpm) : null
 
-    const isCorrect = refDistances.every((d, i) => d === userDistances[i])
-
-    if (isCorrect) {
-      set({ gameStatus: 'won' })
+      // Both silent for this color → fine
+      if (!refRhythm && !userRhythm) {
+        continue
+      }
+      // One has sound, other doesn't → wrong
+      if (!refRhythm || !userRhythm) {
+        return false
+      }
+      // Different phase (first-hit time) → wrong
+      if (Math.abs(refRhythm.firstHitMs - userRhythm.firstHitMs) > TOL_MS) {
+        return false
+      }
+      // Different primitive IOI sequence → wrong
+      if (refRhythm.iois.length !== userRhythm.iois.length) {
+        return false
+      }
+      for (let i = 0; i < refRhythm.iois.length; i++) {
+        if (Math.abs(refRhythm.iois[i] - userRhythm.iois[i]) > TOL_MS) {
+          return false
+        }
+      }
     }
-    return isCorrect
+
+    set({ gameStatus: 'won' })
+    return true
   },
 
   nextLevel: () => {
     const { currentLevel } = get()
     const next = Math.min(currentLevel + 1, levels.length - 1)
+    applyLevelSounds(next)
     set({
       currentLevel: next,
       selectedColor: levels[next].availableColors[0],
       placedDots: levels[next].startingDots ?? [],
-      loopedColors: [],
+      loopedColors: levels[next].loopedColors ?? [],
       attempts: 0,
       gameStatus: 'idle',
       playbackTime: -1,
@@ -152,9 +187,10 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   resetLevel: () => {
     const { currentLevel } = get()
+    applyLevelSounds(currentLevel)
     set({
       placedDots: levels[currentLevel].startingDots ?? [],
-      loopedColors: [],
+      loopedColors: levels[currentLevel].loopedColors ?? [],
       attempts: 0,
       gameStatus: 'idle',
       selectedColor: levels[currentLevel].availableColors[0],
@@ -174,7 +210,7 @@ export type { DotPair }
 
 export interface ColorChain {
   color: SoundColor
-  dots: Array<{ row: number; col: number }>
+  dots: Array<{ row: number; col: number; muted?: boolean }>
   /**
    * When true the ball loops A→B→C→A instead of ping-ponging A→B→C→B→A.
    * Currently always false — circular mode will be added via an explicit UI action.
@@ -215,7 +251,7 @@ export function findChains(dots: PlacedDot[], loopedColors: SoundColor[] = []): 
   for (const [color, colorDots] of byColor) {
     chains.push({
       color,
-      dots: colorDots.map(({ row, col }) => ({ row, col })),
+      dots: colorDots.map(({ row, col, muted }) => ({ row, col, muted })),
       isCircular: looped.has(color) && colorDots.length >= 3,
     })
   }
@@ -233,9 +269,9 @@ export function findChains(dots: PlacedDot[], loopedColors: SoundColor[] = []): 
  * every dot exactly once per lap, with no double-fire at the seam.
  *
  * Timing uses Euclidean grid distance so purely vertical segments have real
- * duration. The scoring layer (checkAnswer / findPairs) uses squared Euclidean
- * distance (dx²+dy²), so horizontal, vertical, and diagonal pairs all score
- * correctly as long as they are the same grid distance apart.
+ * duration. The scoring layer (checkAnswer) compares the acoustic output
+ * (primitive IOI sequence + phase) rather than dot positions, so any arrangement
+ * that produces the same rhythm is accepted.
  *
  * Returns null when the chain has fewer than 2 dots or total distance is zero.
  */
@@ -310,6 +346,77 @@ export function buildChainPath(chain: ColorChain, beatDuration: number): ChainPa
   }
 
   return { segments, waypointTimes, totalPeriod: t }
+}
+
+// ---------------------------------------------------------------------------
+// Acoustic scoring helpers
+// ---------------------------------------------------------------------------
+
+/**
+ * Returns the shortest repeating prefix of an IOI sequence (within tolerance).
+ * e.g. [333, 333, 333, 333] → [333], [500, 1000, 500, 1000] → [500, 1000]
+ */
+function getPrimitiveIois(iois: number[], tol: number): number[] {
+  for (let d = 1; d <= iois.length; d++) {
+    if (iois.length % d !== 0) {
+      continue
+    }
+    const candidate = iois.slice(0, d)
+    let isRepeat = true
+    for (let i = 0; i < iois.length; i++) {
+      if (Math.abs(iois[i] - candidate[i % d]) > tol) {
+        isRepeat = false
+        break
+      }
+    }
+    if (isRepeat) {
+      return candidate
+    }
+  }
+  return iois
+}
+
+/**
+ * Computes the acoustic fingerprint of a color chain:
+ * - firstHitMs: time of the first audible waypoint (ms from t=0, encodes phase)
+ * - iois: the primitive inter-onset interval sequence (ms)
+ *
+ * Two chains with the same firstHitMs and iois sound identical regardless of how
+ * many dots were used or where on the grid they were placed.
+ *
+ * Returns null when the chain has no audible dots.
+ */
+function getColorRhythm(
+  chain: ColorChain,
+  bpm: number,
+): { firstHitMs: number; iois: number[] } | null {
+  const beatDuration = 60000 / bpm
+  const path = buildChainPath(chain, beatDuration)
+  if (!path) {
+    return null
+  }
+
+  const activeTimes: number[] = []
+  for (const wp of path.waypointTimes) {
+    if (!chain.dots[wp.dotIndex].muted) {
+      activeTimes.push(wp.time)
+    }
+  }
+
+  if (activeTimes.length === 0) {
+    return null
+  }
+
+  // Cyclic IOIs — last gap wraps back to first hit of the next lap
+  const iois: number[] = []
+  for (let i = 0; i < activeTimes.length; i++) {
+    const nextTime =
+      i + 1 < activeTimes.length ? activeTimes[i + 1] : activeTimes[0] + path.totalPeriod
+    iois.push(nextTime - activeTimes[i])
+  }
+
+  const TOL_MS = 20
+  return { firstHitMs: activeTimes[0], iois: getPrimitiveIois(iois, TOL_MS) }
 }
 
 /**

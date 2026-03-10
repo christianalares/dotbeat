@@ -137,7 +137,7 @@ export function BottomControls() {
 
       {/* Hint */}
       <p className="text-center text-[11px] text-text-muted">
-        Place dots to chain sounds. Click the first dot again to close a loop.
+        Tap to place · tap again to mute · tap muted to remove.
       </p>
     </div>
   )

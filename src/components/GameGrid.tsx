@@ -205,13 +205,31 @@ export function GameGrid() {
                           strokeDasharray={isLooped ? undefined : '3 3'}
                         />
                       )}
-                      <circle
-                        cx={getX(col)}
-                        cy={getY(row)}
-                        r={PLACED_DOT_SIZE / 2}
-                        fill={SOUND_COLORS[placed.color]}
-                        filter={`url(#glow-${placed.color})`}
-                      />
+                      {placed.muted ? (
+                        // Muted dot — hollow ring, no glow, dimmer
+                        <>
+                          <circle
+                            cx={getX(col)}
+                            cy={getY(row)}
+                            r={PLACED_DOT_SIZE / 2}
+                            fill="none"
+                            stroke={SOUND_COLORS[placed.color]}
+                            strokeWidth="2"
+                            opacity="0.45"
+                          />
+                          {/* Small cross to signal silence */}
+                          <line x1={getX(col) - 3} y1={getY(row) - 3} x2={getX(col) + 3} y2={getY(row) + 3} stroke={SOUND_COLORS[placed.color]} strokeWidth="1.5" opacity="0.45" />
+                          <line x1={getX(col) + 3} y1={getY(row) - 3} x2={getX(col) - 3} y2={getY(row) + 3} stroke={SOUND_COLORS[placed.color]} strokeWidth="1.5" opacity="0.45" />
+                        </>
+                      ) : (
+                        <circle
+                          cx={getX(col)}
+                          cy={getY(row)}
+                          r={PLACED_DOT_SIZE / 2}
+                          fill={SOUND_COLORS[placed.color]}
+                          filter={`url(#glow-${placed.color})`}
+                        />
+                      )}
                     </>
                   ) : (
                     <circle

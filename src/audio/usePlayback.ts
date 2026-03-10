@@ -53,7 +53,9 @@ export function usePlayback() {
             const key = `c${chainIdx}:wp${wp.time}:lap${lapNumber}`
             if (!scheduledRef.current.has(key)) {
               scheduledRef.current.add(key)
-              playSound(chain.color)
+              if (!chain.dots[wp.dotIndex]?.muted) {
+                playSound(chain.color)
+              }
             }
           }
         }
