@@ -176,7 +176,6 @@ function DesignerPage() {
   const [bpm, setBpm] = useState(120)
   const [gridCols, setGridCols] = useState(8)
   const [gridRows, setGridRows] = useState(7)
-  const [starsThresholds, setStarsThresholds] = useState<[number, number, number]>([1, 2, 3])
   const [selectedColor, setSelectedColor] = useState<SoundColor>('yellow')
   const [placedDots, setPlacedDots] = useState<PlacedDot[]>([])
   const [loopedColors, setLoopedColors] = useState<SoundColor[]>([])
@@ -193,7 +192,6 @@ function DesignerPage() {
     setBpm(level.bpm)
     setGridCols(level.gridCols)
     setGridRows(level.gridRows)
-    setStarsThresholds([...level.starsThresholds])
     setPlacedDots([...level.reference])
     setLoopedColors(level.loopedColors ? [...level.loopedColors] : [])
     setSoundMap(newSoundMap)
@@ -208,7 +206,7 @@ function DesignerPage() {
     setBpm(120)
     setGridCols(8)
     setGridRows(7)
-    setStarsThresholds([1, 2, 3])
+
     setPlacedDots([])
     setLoopedColors([])
     setSoundMap(defaultMap)
@@ -310,7 +308,7 @@ function DesignerPage() {
       bpm,
       reference: placedDots,
       availableColors,
-      starsThresholds,
+
       soundMap,
       ...(loopedColors.length > 0 ? { loopedColors } : {}),
     }
@@ -326,14 +324,6 @@ function DesignerPage() {
     a.download = `${levelName.toLowerCase().replace(/\s+/g, '-')}.json`
     a.click()
     URL.revokeObjectURL(url)
-  }
-
-  const setStarThreshold = (index: 0 | 1 | 2, value: number) => {
-    setStarsThresholds((prev) => {
-      const next: [number, number, number] = [...prev]
-      next[index] = Math.max(1, value)
-      return next
-    })
   }
 
   return (
@@ -538,28 +528,6 @@ function DesignerPage() {
               <p className="text-[10px] text-text-muted">
                 Click a channel label to select it for placing dots.
               </p>
-            </div>
-
-            {/* Stars thresholds */}
-            <div className="flex flex-col gap-3">
-              <SectionLabel>STARS (max attempts)</SectionLabel>
-              <div className="flex flex-col gap-2">
-                {([0, 1, 2] as const).map((i) => (
-                  <div key={i} className="flex items-center justify-between">
-                    <span className="text-xs text-text-secondary">
-                      {'★'.repeat(3 - i)}{'☆'.repeat(i)} {3 - i} star{3 - i !== 1 ? 's' : ''}
-                    </span>
-                    <input
-                      type="number"
-                      value={starsThresholds[i]}
-                      min={1}
-                      max={99}
-                      onChange={(e) => setStarThreshold(i, Number(e.target.value))}
-                      className="w-14 text-right text-xs font-mono bg-bg-elevated text-text-primary rounded px-2 py-0.5 border border-transparent focus:border-accent-cyan outline-none"
-                    />
-                  </div>
-                ))}
-              </div>
             </div>
 
             {/* Actions */}

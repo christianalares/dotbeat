@@ -32,7 +32,7 @@ export function DesignerGrid({
   const gridWidth = (gridCols - 1) * cellSize
   const gridHeight = (gridRows - 1) * cellSize
   const svgWidth = gridWidth + GRID_PADDING * 2
-  const svgHeight = gridHeight + GRID_PADDING * 2 + 30
+  const svgHeight = gridHeight + GRID_PADDING * 2
 
   const chains = useMemo(
     () => findChains(placedDots, loopedColors),
@@ -56,7 +56,7 @@ export function DesignerGrid({
   }, [placedDots])
 
   const getX = (col: number) => GRID_PADDING + col * cellSize
-  const getY = (row: number) => GRID_PADDING + 30 + row * cellSize
+  const getY = (row: number) => GRID_PADDING + row * cellSize
 
   // Preview dot color when hovering — shown via CSS only since SVG hover is limited
   const previewColor = SOUND_COLORS[selectedColor]
@@ -64,32 +64,6 @@ export function DesignerGrid({
   return (
     <div className="bg-bg-surface rounded-xl w-full overflow-hidden">
       <svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} className="w-full h-auto">
-        {/* Beat labels */}
-        <text
-          x={GRID_PADDING}
-          y={14}
-          className="fill-text-muted"
-          fontSize="8"
-          fontFamily="JetBrains Mono, monospace"
-          fontWeight="600"
-          letterSpacing="2"
-        >
-          BEATS
-        </text>
-        {Array.from({ length: gridCols }, (_, col) => (
-          <text
-            key={`beat-${col}`}
-            x={getX(col)}
-            y={26}
-            textAnchor="middle"
-            className="fill-text-muted"
-            fontSize="9"
-            fontFamily="JetBrains Mono, monospace"
-            fontWeight="500"
-          >
-            {col + 1}
-          </text>
-        ))}
 
         {/* Grid lines — horizontal */}
         {Array.from({ length: gridRows }, (_, row) => (

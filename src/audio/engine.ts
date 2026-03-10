@@ -110,4 +110,42 @@ export function applySoundMap(soundMap: Partial<Record<SoundColor, string>>): vo
   }
 }
 
+// ---------------------------------------------------------------------------
+// Metronome click — uses Howler's shared AudioContext so it plays in sync
+// ---------------------------------------------------------------------------
+
+let _metroCtx: AudioContext | null = null
+
+function getMetroCtx(): AudioContext {
+  // Reuse Howler's context when available to avoid creating a second one
+  if (Howler.ctx) {
+    return Howler.ctx as AudioContext
+  }
+  if (!_metroCtx) {
+    _metroCtx = new AudioContext()
+  }
+  return _metroCtx
+}
+
+/**
+ * Plays a short synthetic click. Pass `accent = true` on beat 1 of every bar
+ * for a higher-pitched tick.
+ */
+export function playMetronomeClick(accent = false): void {
+  const ctx = getMetroCtx()
+  if (ctx.state === 'suspended') {
+    ctx.resume()
+  }
+  const osc = ctx.createOscillator()
+  const gain = ctx.createGain()
+  osc.connect(gain)
+  gain.connect(ctx.destination)
+  osc.type = 'sine'
+  osc.frequency.value = accent ? 1200 : 800
+  gain.gain.setValueAtTime(0.25, ctx.currentTime)
+  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.04)
+  osc.start(ctx.currentTime)
+  osc.stop(ctx.currentTime + 0.04)
+}
+
 export { bassCUrl, bassEUrl, bassGUrl, hhUrl, kickUrl, snare1Url, snare2Url, synthCUrl, synthEUrl, synthGUrl }

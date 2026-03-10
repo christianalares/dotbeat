@@ -1,6 +1,6 @@
 import { useCallback, useRef } from 'react'
 import type { PlacedDot } from '../types'
-import { playSound } from './engine'
+import { playSound, playMetronomeClick } from './engine'
 import { useGameStore, findChains, buildChainPath } from '../store/gameStore'
 
 export function usePlayback() {
@@ -35,6 +35,16 @@ export function usePlayback() {
         }
 
         setPlaybackTime(elapsed)
+
+        // Metronome: fire a click on every beat boundary, accent on beat 0 of each bar
+        if (useGameStore.getState().metronomeEnabled) {
+          const beatNumber = Math.floor(elapsed / beatDuration)
+          const metroKey = `metro:${beatNumber}`
+          if (!scheduledRef.current.has(metroKey)) {
+            scheduledRef.current.add(metroKey)
+            playMetronomeClick(beatNumber % 4 === 0)
+          }
+        }
 
         for (let chainIdx = 0; chainIdx < chains.length; chainIdx++) {
           const chain = chains[chainIdx]

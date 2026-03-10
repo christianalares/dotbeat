@@ -30,6 +30,8 @@ interface GameState {
   nextLevel: () => void
   resetLevel: () => void
   incrementAttempts: () => void
+  metronomeEnabled: boolean
+  toggleMetronome: () => void
 }
 
 function findPairs(dots: PlacedDot[]): DotPair[] {
@@ -68,8 +70,10 @@ export const useGameStore = create<GameState>((set, get) => ({
   isPlayingUser: false,
   playbackTime: -1,
   gameStatus: 'idle',
+  metronomeEnabled: false,
 
   setSelectedColor: color => set({ selectedColor: color }),
+  toggleMetronome: () => set(s => ({ metronomeEnabled: !s.metronomeEnabled })),
 
   toggleDot: (row, col) => {
     const { placedDots, selectedColor, loopedColors } = get()

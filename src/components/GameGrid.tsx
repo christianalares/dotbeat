@@ -25,7 +25,7 @@ export function GameGrid() {
   const gridWidth = (gridCols - 1) * cellSize
   const gridHeight = (gridRows - 1) * cellSize
   const svgWidth = gridWidth + GRID_PADDING * 2
-  const svgHeight = gridHeight + GRID_PADDING * 2 + 30
+  const svgHeight = gridHeight + GRID_PADDING * 2
 
   const chains = useMemo(() => findChains(placedDots, loopedColors), [placedDots, loopedColors])
 
@@ -52,7 +52,7 @@ export function GameGrid() {
   }
 
   const getX = (col: number) => GRID_PADDING + col * cellSize
-  const getY = (row: number) => GRID_PADDING + 30 + row * cellSize
+  const getY = (row: number) => GRID_PADDING + row * cellSize
 
   return (
     <div className="flex-1 flex items-center justify-center px-6">
@@ -61,32 +61,6 @@ export function GameGrid() {
           viewBox={`0 0 ${svgWidth} ${svgHeight}`}
           className="w-full h-auto"
         >
-          {/* Beat labels */}
-          <text
-            x={GRID_PADDING}
-            y={14}
-            className="fill-text-muted"
-            fontSize="8"
-            fontFamily="JetBrains Mono, monospace"
-            fontWeight="600"
-            letterSpacing="2"
-          >
-            BEATS
-          </text>
-          {Array.from({ length: gridCols }, (_, col) => (
-            <text
-              key={`beat-${col}`}
-              x={getX(col)}
-              y={26}
-              textAnchor="middle"
-              className="fill-text-muted"
-              fontSize="9"
-              fontFamily="JetBrains Mono, monospace"
-              fontWeight="500"
-            >
-              {col + 1}
-            </text>
-          ))}
 
           {/* Grid lines - horizontal */}
           {Array.from({ length: gridRows }, (_, row) => (

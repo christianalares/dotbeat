@@ -22,7 +22,6 @@ export interface Level {
   bpm: number
   reference: PlacedDot[]
   availableColors: SoundColor[]
-  starsThresholds: [number, number, number] // attempts for 3, 2, 1 star
   /** Dots pre-placed when the level loads or resets (e.g. to hint the correct answer). */
   startingDots?: PlacedDot[]
   /** Per-color sound overrides. Keys are SoundColor, values are SOUND_FILES identifiers. */

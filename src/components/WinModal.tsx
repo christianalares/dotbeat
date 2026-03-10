@@ -11,33 +11,17 @@ export function WinModal() {
   if (gameStatus !== 'won') return null
 
   const level = levels[currentLevel]
-  const stars = level.starsThresholds.filter((t) => attempts <= t).length
   const isLastLevel = currentLevel >= levels.length - 1
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="bg-bg-surface border border-grid-line rounded-2xl p-8 mx-6 max-w-sm w-full text-center">
-        <div className="text-4xl mb-3">
-          {stars === 3 ? '&#127775;' : stars === 2 ? '&#11088;' : '&#10024;'}
-        </div>
+        <div className="text-4xl mb-3">&#10004;</div>
         <h2 className="text-2xl font-semibold text-text-primary mb-1">
           Level Complete!
         </h2>
-        <p className="text-text-secondary text-sm mb-2">
-          {level.name}
-        </p>
-        <div className="flex justify-center gap-1 mb-6">
-          {[1, 2, 3].map((s) => (
-            <span
-              key={s}
-              className={`text-2xl ${s <= stars ? 'text-accent-yellow' : 'text-text-muted'}`}
-            >
-              &#9733;
-            </span>
-          ))}
-        </div>
-        <p className="text-text-tertiary text-xs mb-6">
-          Solved in {attempts} {attempts === 1 ? 'attempt' : 'attempts'}
+        <p className="text-text-secondary text-sm mb-6">
+          {level.name} — solved in {attempts} {attempts === 1 ? 'attempt' : 'attempts'}
         </p>
         <div className="flex gap-3">
           <button

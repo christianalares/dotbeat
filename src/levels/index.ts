@@ -4,7 +4,7 @@ export const levels: Level[] = [
   {
     id: 1773057383698,
     name: 'Basics',
-    gridCols: 4,
+    gridCols: 5,
     gridRows: 3,
     bpm: 120,
     reference: [
@@ -15,12 +15,11 @@ export const levels: Level[] = [
       },
       {
         row: 0,
-        col: 3,
+        col: 4,
         color: 'cyan',
       },
     ],
     availableColors: ['cyan'],
-    starsThresholds: [1, 2, 3],
     soundMap: {
       cyan: 'synth_c',
       pink: 'snare_1',
@@ -31,7 +30,7 @@ export const levels: Level[] = [
   {
     id: 1773057707399,
     name: 'Triad',
-    gridCols: 4,
+    gridCols: 5,
     gridRows: 3,
     bpm: 120,
     reference: [
@@ -41,33 +40,32 @@ export const levels: Level[] = [
         color: 'cyan',
       },
       {
+        row: 1,
+        col: 0,
+        color: 'pink',
+      },
+      {
+        row: 2,
+        col: 0,
+        color: 'green',
+      },
+      {
         row: 0,
-        col: 3,
+        col: 4,
         color: 'cyan',
       },
       {
         row: 1,
-        col: 0,
-        color: 'pink',
-      },
-      {
-        row: 1,
-        col: 3,
+        col: 4,
         color: 'pink',
       },
       {
         row: 2,
-        col: 0,
-        color: 'green',
-      },
-      {
-        row: 2,
-        col: 3,
+        col: 4,
         color: 'green',
       },
     ],
     availableColors: ['cyan', 'pink', 'green'],
-    starsThresholds: [1, 2, 3],
     soundMap: {
       cyan: 'synth_c',
       pink: 'synth_e',
@@ -78,8 +76,8 @@ export const levels: Level[] = [
   {
     id: 1773058745865,
     name: 'Groovy',
-    gridCols: 8,
-    gridRows: 7,
+    gridCols: 4,
+    gridRows: 3,
     bpm: 120,
     reference: [
       {
@@ -105,7 +103,6 @@ export const levels: Level[] = [
       },
     ],
     availableColors: ['green', 'yellow'],
-    starsThresholds: [1, 2, 3],
     soundMap: {
       cyan: 'synth_c',
       pink: 'snare_1',
@@ -153,7 +150,6 @@ export const levels: Level[] = [
       },
     ],
     availableColors: ['cyan', 'pink', 'green'],
-    starsThresholds: [1, 2, 3],
     soundMap: {
       cyan: 'hh_1',
       pink: 'kick_1',
@@ -250,7 +246,6 @@ export const levels: Level[] = [
       },
     ],
     availableColors: ['cyan', 'green'],
-    starsThresholds: [1, 2, 3],
     soundMap: {
       cyan: 'bass_c',
       pink: 'bass_e',
@@ -306,7 +301,6 @@ export const levels: Level[] = [
       },
     ],
     availableColors: ['cyan', 'pink', 'green'],
-    starsThresholds: [1, 2, 3],
     soundMap: {
       cyan: 'synth_c',
       pink: 'synth_e',
@@ -353,7 +347,6 @@ export const levels: Level[] = [
       },
     ],
     availableColors: ['cyan', 'pink', 'green'],
-    starsThresholds: [1, 2, 4],
     soundMap: {
       cyan: 'synth_c',
       pink: 'synth_g',
