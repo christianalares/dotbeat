@@ -571,6 +571,16 @@ function DesignerPage() {
               bpm={bpm}
               playbackTime={playbackTime}
               onToggleDot={handleToggleDot}
+              onMoveDot={(fromRow, fromCol, toRow, toCol) => {
+                setPlacedDots((prev) => {
+                  const idx = prev.findIndex((d) => d.row === fromRow && d.col === fromCol)
+                  if (idx < 0) return prev
+                  if (prev.some((d) => d.row === toRow && d.col === toCol)) return prev
+                  const updated = [...prev]
+                  updated[idx] = { ...updated[idx], row: toRow, col: toCol }
+                  return updated
+                })
+              }}
             />
           </div>
         </div>

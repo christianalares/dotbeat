@@ -30,6 +30,7 @@ interface GameState {
   nextLevel: () => void
   resetLevel: () => void
   incrementAttempts: () => void
+  moveDot: (fromRow: number, fromCol: number, toRow: number, toCol: number) => void
   metronomeEnabled: boolean
   toggleMetronome: () => void
 }
@@ -203,6 +204,17 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   incrementAttempts: () => set(s => ({ attempts: s.attempts + 1 })),
+
+  moveDot: (fromRow, fromCol, toRow, toCol) => {
+    const { placedDots } = get()
+    const idx = placedDots.findIndex((d) => d.row === fromRow && d.col === fromCol)
+    if (idx < 0) return
+    // Bail if the target is already occupied
+    if (placedDots.some((d) => d.row === toRow && d.col === toCol)) return
+    const updated = [...placedDots]
+    updated[idx] = { ...updated[idx], row: toRow, col: toCol }
+    set({ placedDots: updated })
+  },
 }))
 
 export { findPairs }
